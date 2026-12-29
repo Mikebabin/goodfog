@@ -13,6 +13,8 @@ New contributor? Read `docs/GETTING-STARTED.md`.
 - Frontend tests: `cd frontend && npm test` · build: `npm run build`
 - Run locally: backend `cd backend && uv run uvicorn goodfog.app:app --port 8000`; frontend `cd frontend && npm run dev` (proxies `/api` to 8000)
 - Full stack: `docker compose up --build` → http://localhost:8080
+- **Verify before saying it works**: follow `.claude/skills/verify-live/SKILL.md`. It runs `scripts/serve_fixture.py` (the real app on the recorded forecast, no network; the two run commands above poll Open-Meteo), `scripts/drive.mjs` (the built page in headless Chrome, exits 1 on a page error or a count that disagrees with the snapshot) and `scripts/live_check.py` (the live site, two GETs, read-only). Extend those scripts instead of writing a throwaway one, and keep the skill's feature map true.
+- When Mike corrects the same thing twice, turn it into a failing test, lint rule or CI step rather than another line of prose here.
 
 ## Rules
 - Work on a branch; open a PR. Never push to `main` — merging `main` auto-deploys to https://goodfog.babins.net.

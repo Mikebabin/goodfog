@@ -65,3 +65,20 @@ def test_ors_api_key_optional_and_stripped():
     assert Settings.from_env({}).ors_api_key is None
     assert Settings.from_env({"ORS_API_KEY": "   "}).ors_api_key is None
     assert Settings.from_env({"ORS_API_KEY": " abc123 "}).ors_api_key == "abc123"
+
+
+def test_dependencies_are_exact_pins():
+    # CLAUDE.md: npm pins exact versions (no ^ or ~), Python pins with ==.
+    import json
+    import re
+
+    pkg = json.loads((ROOT / "frontend" / "package.json").read_text())
+    npm = {**pkg.get("dependencies", {}), **pkg.get("devDependencies", {})}
+    loose = {name: spec for name, spec in npm.items() if not re.fullmatch(r"\d+\.\d+\.\d+(-[\w.]+)?", spec)}
+    assert not loose, f"not exact versions in frontend/package.json: {loose}"
+
+    with (ROOT / "backend" / "pyproject.toml").open("rb") as f:
+        py = tomllib.load(f)
+    specs = py["project"]["dependencies"] + [s for group in py["dependency-groups"].values() for s in group]
+    unpinned = [s for s in specs if not re.fullmatch(r"[\w.-]+(\[[\w,.-]+\])?==[\w.]+", s)]
+    assert not unpinned, f"not ==pinned in backend/pyproject.toml: {unpinned}"

@@ -74,3 +74,24 @@ def test_twin_peaks_green_band_is_above_its_own_elevation():
 def test_verdict_thresholds(score, label, cls):
     v = verdict(score)
     assert (v.label, v.cls) == (label, cls)
+
+
+def test_fog_module_stays_pure():
+    # CLAUDE.md: fog.py does no I/O and reads no clock (`now` is passed in). Its imports are the
+    # cheap proxy: anything beyond these needs a deliberate change here.
+    import ast
+    from pathlib import Path
+
+    import goodfog.fog
+
+    allowed = {"__future__", "math", "dataclasses", "viewpoints"}
+    tree = ast.parse(Path(goodfog.fog.__file__).read_text())
+    imported = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            imported.update(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            imported.add(node.module or "")
+        elif isinstance(node, ast.Name) and node.id in {"open", "print", "input", "__import__"}:
+            imported.add(f"{node.id}()")
+    assert imported <= allowed, f"fog.py must stay pure; unexpected: {sorted(imported - allowed)}"
